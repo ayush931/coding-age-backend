@@ -17,7 +17,9 @@ app.get("/health", (req: Request, res: Response) => {
     })
 })
 
-app.use("/api/v1", userRoute)
+// http://localhost:4000/api/v1
+app.use("/api/v1/user", userRoute)
+
 app.use(errorMiddleware)
 
 export default app;
