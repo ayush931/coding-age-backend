@@ -1,0 +1,63 @@
+import { model, Schema } from "mongoose";
+
+const userSchema = new Schema({
+    name: {
+        type: String,
+        required: [true, 'Name is required'],
+        trim: true,
+        minLength: [3, 'Atleast 3 characters is required'],
+        maxLength: [128, 'Name cannot exceed more than 128 characters']
+    },
+
+    email: {
+        type: String,
+        required: [true, 'Email is required'],
+        trim: true,
+        lowercase: true,
+        match: [
+            /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+            'Please provide a valid email address'
+        ]
+    },
+
+    password: {
+        type: String,
+        required: [true, 'Password is required'],
+        minlength: [8, 'Password must be at least 8 characters long'],
+        maxLength: [128, 'Password cannot must be more than 128 characters long'],
+        select: false // Prevents the password from being returned in database queries by default
+    },
+
+    phone: {
+        type: String,
+        required: [true, 'Phone number is required'],
+        trim: true,
+        match: [
+            /^(?:\+91|91|0)?[6-9]\d{9}$/,
+            'Please provide a valid 10-digit Indian phone number'
+        ]
+    },
+    avatar: {
+        public_id: String,
+        secure_url: String,
+    },
+
+    role: {
+        type: String,
+        enum: ["admin", "user"],
+        default: "user"
+    },
+
+    forgotPasswordToken: String,
+    forgotPasswordExpiry: String,
+    subscription: {
+        id: String,
+        status: String
+    }
+}, {
+    timestamps: true
+})
+
+const UserModel = model("User", userSchema)
+
+export default UserModel;
