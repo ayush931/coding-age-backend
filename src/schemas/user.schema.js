@@ -1,5 +1,7 @@
 import { model, Schema } from "mongoose";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import crypto from "crypto";
 
 const userSchema = new Schema({
     name: {
@@ -64,6 +66,28 @@ userSchema.pre('save', async function() {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
 })
+
+userSchema.methods = {
+    generateJwtToken: async function() {
+        return jwt.sign({
+            id: this._id,
+            role: this.role,
+            email: this.email
+        }, process.env.JWT_SECRET, {
+            expiresIn: process.env.JWT_EXPIRY
+        })
+    },
+
+    comparePassword: async function(userPassword) {
+        return await bcrypt.compare(userPassword, this.password)  // boolean
+    },
+
+    generatePasswordResetToken: async function() {
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        this.forgotPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+        this.forgotPasswordExpiry = Date.now() + 15 * 60 * 1000;  // 15 mins from the current time 
+    }
+}
 
 const UserModel = model("User", userSchema);
 export default UserModel;
