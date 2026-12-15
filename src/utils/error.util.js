@@ -1,10 +1,8 @@
-// custom error class
+export class AppError extends Error {
+    constructor(message, statusCode) {
+        super(message); // overriding or giving our own message
+        this.statusCode = statusCode; // statusCode
 
-export class CodingAgeError extends Error {
-    constructor(message, status_code) {
-        super(message)
-        this.status_code = status_code
-
-        Error.captureStackTrace(this, this.constructor)
+        Error.captureStackTrace(this, this.constructor); // tells us where the error is
     }
 }

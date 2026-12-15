@@ -1,14 +1,13 @@
-
 # Dependencies
 node_modules/
-.pnpm-store/
+vendor/
 
-# Build and distribution
+# Build directories
 dist/
 build/
 out/
 
-# Environment variables
+# Environment files
 .env
 .env.*
 !.env.example
@@ -31,41 +30,36 @@ yarn-error.log*
 coverage/
 .nyc_output/
 
-# Git
-.git/
-
-# IDE and editor configurations
-.idea/
-.vscode/
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# Temporary and cache files
-tmp/
-temp/
+# Cache and temporary files
 .cache/
-*.tmp
+.tmp/
+temp/
+tmp/
 *.tsbuildinfo
 
 # Uploaded and static media
 uploads/
-public/uploads/
-*.min.js
-*.min.css
-
-# Generated files
-generated/
-src/generated/
+public/images/
+public/videos/
 
 # Database files
 *.db
 *.sqlite
 *.sqlite3
 
-# Prisma generated migrations
-prisma/migrations/
+# Generated files
+generated/
+*.min.js
+*.min.css
+*.map
 
-# Docker volumes
-docker-data/
+# IDE and editor settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/

@@ -1,24 +1,23 @@
-import { connect } from "mongoose";
+import mongoose from "mongoose";
 
-const DATABASE_URI = process.env.DATABASE_URI;
+const DATABASE_URL = process.env.DATABASE_URL;
 
-if (!DATABASE_URI) {
-    console.log('DATABASE URI is required');
-    process.exit();
+if (!DATABASE_URL) {
+    console.log("DATABASE_URL is required");
+    process.exit(1);
 }
 
-
-async function databaseConnection() {
+const connectToDatabase = async () => {
     try {
-        const { connection } = await connect(DATABASE_URI);
-    
+        const { connection } = await mongoose.connect(DATABASE_URL);
+
         if (connection) {
-            console.log(`DB connected: ${connection.host}`)
+            console.log(`DB connected: ${connection.host}`);
         }
     } catch (error) {
-        console.log(error)
-        process.exit();
+        console.log(error);
+        process.exit(1);
     }
-}
+};
 
-export default databaseConnection
+export default connectToDatabase;

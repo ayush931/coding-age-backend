@@ -1,10 +1,10 @@
 export const errorMiddleware = (err, req, res, next) => {
-    err.status_code = err.status_code || 500;
-    err.message = err.message || "Internal server error"
+    err.message = err.message || "Internal server error";
+    err.statusCode = err.statusCode || 500;
 
-    return res.status(err.status_code).json({
+    return res.status(err.statusCode).json({
         success: false,
         message: err.message,
-        stack: err.stack
-    })
-}
+        stack: err.stack,
+    });
+};
