@@ -5,12 +5,19 @@ import morgan from "morgan";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import userRouter from "./routes/user.route.js";
 import courseRouter from "./routes/course.route.js";
+import cors from "cors";
 config();
 
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
 app.use(morgan("dev"));
+app.use(
+    cors({
+        origin: process.env.FRONTEND_URL,
+        credentials: true,
+    }),
+);
 
 // Routes
 // http://localhost:4000/api/v1/user/register

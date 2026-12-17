@@ -5,12 +5,12 @@ import path from "path";
 
 const upload = multer({
     dest: "uploads/",
-    limits: { fileSize: 5 * 1024 * 1024 },  // 5 mb
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5 mb
     storage: multer.diskStorage({
         destination: "uploads/",
         filename: (_req, file, cb) => {
             cb(null, file.originalname);
-        }
+        },
     }),
 
     fileFilter: (_req, file, cb) => {
@@ -21,8 +21,8 @@ const upload = multer({
             return;
         }
 
-        cb(null, true)
-    }
-})
+        cb(null, true);
+    },
+});
 
 export default upload;
