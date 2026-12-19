@@ -1,9 +1,10 @@
 import { StatusCodes } from "http-status-codes";
 import { AppError } from "../utils/error.util.js";
 import UserModel from "../schema/user.schema.js";
+import { uploadAssetsToCloudinary } from "../utils/cloudinary.upload.util.js";
+import sendMail from "../utils/mail.util.js";
 import cloudinary from "cloudinary";
 import fs from "fs/promises";
-import sendMail from "../utils/mail.util.js";
 
 const cookieOptions = {
     maxAge: 30 * 24 * 60 * 60 * 1000,
@@ -30,25 +31,12 @@ export const userRegistrationController = async (req, res, next) => {
             phone,
         });
 
-        if (req.file) {
-            try {
-                const result = await cloudinary.v2.uploader.upload(req.file.path, {
-                    folder: "lms",
-                    height: 250,
-                    width: 250,
-                    crop: "fill",
-                    gravity: "faces",
-                });
-
-                if (result) {
-                    if (user.avatar) {
-                        user.avatar.public_id = result.public_id;
-                        user.avatar.secure_url = result.secure_url;
-                    }
-                }
-            } catch (error) {
-                return next(new AppError(error, StatusCodes.BAD_REQUEST));
+        try {
+            if (req.file) {
+                await uploadAssetsToCloudinary(user, req.file);
             }
+        } catch (error) {
+            return next(new AppError(error, StatusCodes.BAD_REQUEST));
         }
 
         if (!user) {
@@ -85,36 +73,43 @@ export const userRegistrationController = async (req, res, next) => {
     } catch (error) {
         return next(new AppError(error, StatusCodes.INTERNAL_SERVER_ERROR));
     } finally {
-            fs.rm(`uploads/${req.file.filename}`)
+        if (req.file?.path) {
+            await fs.rm(req.file.path, { force: true });
         }
     }
+}
 
 export const userLoginController = async (req, res, next) => {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-        return next(new AppError("All fields are required", StatusCodes.BAD_REQUEST));
+    try {
+        const { email, password } = req.body;
+    
+        if (!email || !password) {
+            return next(new AppError("All fields are required", StatusCodes.BAD_REQUEST));
+        }
+    
+        const user = await UserModel.findOne({ email }).select("+password");
+        if (!user) {
+            return next(new AppError("user not found, Please register", StatusCodes.BAD_REQUEST));
+        }
+    
+        const matchPassword = await user.comparePassword(password);
+    
+        if (!matchPassword) {
+            return next(new AppError("Invalid Password", StatusCodes.BAD_REQUEST));
+        }
+    
+        const loginToken = await user.generateJWTToken();
+        res.cookie("token", loginToken, cookieOptions);
+    
+        return res.status(StatusCodes.OK).json({
+            success: true,
+            message: "Login successfull",
+            data: user,
+        });
     }
-
-    const user = await UserModel.findOne({ email }).select("+password");
-    if (!user) {
-        return next(new AppError("user not found, Please register", StatusCodes.BAD_REQUEST));
+    catch (error) {
+         return next(new AppError(error, StatusCodes.INTERNAL_SERVER_ERROR));
     }
-
-    const matchPassword = await user.comparePassword(password);
-
-    if (!matchPassword) {
-        return next(new AppError("Invalid Password", StatusCodes.BAD_REQUEST));
-    }
-
-    const loginToken = await user.generateJWTToken();
-    res.cookie("token", loginToken, cookieOptions);
-
-    return res.status(StatusCodes.OK).json({
-        success: true,
-        message: "Login successfull",
-        data: user,
-    });
 };
 
 export const userLogoutController = async (req, res, next) => {
@@ -125,20 +120,70 @@ export const userLogoutController = async (req, res, next) => {
     });
 };
 
-export const getUserDetailsController = async(req, res, next) => {
-    const userId = req.user._id;
-
-    const user = await UserModel.findById({ _id: userId });
-
-    if (!user) {
-        return next(new AppError("Failed to fetch details", StatusCodes.BAD_REQUEST));
-    }
-
-    return res.status(StatusCodes.OK).json({
-        success: true,
-        message: "user details fetched successfully",
-        data: {
-            user
+export const getUserDetailsController = async (req, res, next) => {
+    try {
+        const userId = req.user._id;
+    
+        const user = await UserModel.findById({ _id: userId });
+    
+        if (!user) {
+            return next(new AppError("Failed to fetch details", StatusCodes.BAD_REQUEST));
         }
-    })
+    
+        return res.status(StatusCodes.OK).json({
+            success: true,
+            message: "user details fetched successfully",
+            data: {
+                user
+            }
+        })
+    } catch (error) {
+        return next(new AppError(error, StatusCodes.INTERNAL_SERVER_ERROR));
+    }
+}
+
+export const updateUserDetailsController = async (req, res, next) => {
+    try {
+        const updates = { ...req.body };
+        const { _id } = req.user;   // middleware
+
+        const user = await UserModel.findById(_id);
+        console.log(user)
+
+        if (!updates) {
+            return next(new AppError("Provide data to update user", StatusCodes.BAD_REQUEST));
+        }
+
+        const updatedData = await UserModel.findByIdAndUpdate(
+            _id,
+            updates,
+            {
+                new: true, runValidators: true
+            }
+        )
+
+        console.log(updatedData)
+
+        if (!updatedData) {
+            return next(new AppError("Failed to update the data", StatusCodes.BAD_REQUEST));
+        }
+
+        if (req.file) {
+            if (user?.avatar.public_id) {
+                await cloudinary.v2.uploader.destroy(user.avatar.public_id);
+            }
+            await uploadAssetsToCloudinary(updatedData, req.file);
+        }
+
+        await updatedData.save()
+
+        return res.status(StatusCodes.OK).json({
+            success: true,
+            message: "User updated successfully",
+            data: updatedData
+        })
+    }
+    catch (error) {
+        return next(new AppError(error, StatusCodes.INTERNAL_SERVER_ERROR));
+    }
 }

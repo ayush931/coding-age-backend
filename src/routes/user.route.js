@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
     getUserDetailsController,
+    updateUserDetailsController,
     userLoginController,
     userLogoutController,
     userRegistrationController,
@@ -14,5 +15,6 @@ userRouter.post("/register", upload.single("avatar"), userRegistrationController
 userRouter.post("/login", userLoginController);
 userRouter.post("/logout", authMiddleware, userLogoutController);
 userRouter.get("/me", authMiddleware, getUserDetailsController);
+userRouter.put("/update", authMiddleware, upload.single("avatar"), updateUserDetailsController);
 
 export default userRouter;
